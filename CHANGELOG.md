@@ -2,6 +2,19 @@
 
 Newest first. "KB" is the version of this knowledge base; mod versions are the ones whose code or findings the entry covers.
 
+## KB 1.2.1 - 2026-12-01
+
+- Added the knowledge-base version to the README and the declared plugin versions to the project index. The index also identifies Armor X 0.1.19 as not yet covered by the knowledge base and records that StorageSizeX has no versioned plugin source yet.
+
+## KB 1.2.0 - 2026-11-25
+
+- **Input blocking** (Extra Music 1.5.0): new Notes entries B10 (block the game's input at the source) and a rewritten D12 (the player-window input leak: cause, fix, diagnostic signature, the rejected state-machine alternative); a new tutorial section 8.5 with verbatim snippets and the five-part explanation; Internals section 5b (the legacy `Input` API, the keybinds, how `PlayerInventory` reads and gates input).
+- **Repository lessons:** G9 (LF patches vs CRLF working files and `core.autocrlf`), G10 (ask for the repository copy with `.git`), process rules I10 and I11 (prove a patch on a copy of the real repository; check that the user's tests match their code).
+- D3 updated: the audio-device fix written by another agent was read in the repository (flag in the callback, resume in the next `Update`).
+- Open question 1 now asks for a run of the input blocker in the game.
+- Tutorial snippets re-verified against the user's real repository state (32 snippets).
+- Covers: Heechee_ExtraMusic 1.5.0 (built on the user's repository copy at 1.4.2).
+
 ## KB 1.1.0 - 2026-11-25
 
 - Read the Windrose Unreal SDK notes (supplied as a file) and adopted their working habits: a *Why this exists* and *generalization rule* preface, four milestones (load, patch, behave, feel right), flat **process rules** (new Part I of the Notes), worked examples (new tutorial chapter 11).

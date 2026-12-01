@@ -72,6 +72,8 @@ The changed files, one patch (with a separate tests patch if tests changed), the
 - **Never reply with a guess where a source file is missing.** Every wrong theory in the dead-ends list had a missing file behind it.
 - **A screenshot beats a theory.** The window layout needed three rounds because the first explanation was a guess.
 - **Another AI agent may edit the repository.** Ask for the commit (`git show <hash>`) or the changed files before patching; patches made against a guessed baseline fail on the user's machine.
+- **Ask for the repository, `.git` included.** It shows the real state (history, uncommitted changes, patches that were never applied). Then prove each patch on a copy of that repository with the user's own settings (`git -c core.autocrlf=true apply --check`) and run the user's own validator and tests in the patched copy.
+- **Check that the user's tests still match their code** before adding new tests; include the catch-up, merged with tests another agent added.
 - **Keep the version number and the three places consistent** and bump it for any behavior change.
 - **Everything the assistant adds is flagged:** extra config entries, new toggles, saved window size.
 - **The environment may forget.** The build sandbox's working folder was wiped between turns several times; keep deliverables in the output folder and be ready to reinstall tools.

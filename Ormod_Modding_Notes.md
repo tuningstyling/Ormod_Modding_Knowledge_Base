@@ -86,6 +86,9 @@ A bug in a mod must never break the game's method. Catch, log one warning with t
 ### B9. Idempotent and quiet **[TESTED]**
 Log a line the first time something happens (`HashSet.Add` returns true once). A thousand identical lines hide the one that matters.
 
+### B10. Block the game's input at the source **[TESTED; awaiting the game]**
+To stop the game reacting to the mouse and keyboard while your own window is open, patch the readers of `UnityEngine.Input` (legacy API: `GetKey`/`GetKeyDown`/`GetKeyUp` for `KeyCode` and `string`, `GetMouseButton*`, `GetButton*`, `GetAxis`, `GetAxisRaw`, `anyKey`, `anyKeyDown`, `mouseScrollDelta`) with Prefixes that return `false` and set `__result` to "nothing". IMGUI uses `Event`, so your window keeps working. Keep a **bypass** so your own code (the key that closes the window) reads the real input. Log how many readers were patched, because the engine methods are `extern` and a patch failure must not be silent. **Precondition:** the game uses the legacy API (check the Managed listing for `UnityEngine.InputLegacyModule.dll` and the absence of `Unity.InputSystem`). Used by Extra Music 1.5.0.
+
 ---
 
 # Part C. Game systems
@@ -136,8 +139,8 @@ All 16 workbench production classes call `MachineController.Instance.StartProduc
 ### D2. Loading `.ogg` at run time **[IN-GAME]**
 `UnityWebRequestMultimedia.GetAudioClip(uri, AudioType.OGGVORBIS)` in a coroutine. Set `streamAudio = false` **before** `compressed = true`. Wait while `clip.loadState == Loading`. **Diagnostic signatures:** `Audio compression is not valid as streamAudio is set to true` (wrong order); `Cannot create FMOD::Sound instance for clip "" (FMOD error: Unsupported file or audio format.)` (the file is Ogg Opus/FLAC, not Vorbis).
 
-### D3. A device change silences all audio **[IN-GAME report; fix partly known]**
-The game's `SoundController.OnAudioConfigChanged(bool deviceWasChanged)` calls `AudioSettings.Reset(...)` and restarts only wind, grass, rain and birds. After a real device change every other source (the game's music, the mod's player) stays silent. If the device keeps changing, Unity logs "OnAudioConfigurationChanged is being called recursively and therefore the calls have been aborted after two recursions". **That message is the game's.** A mod can subscribe to `AudioSettings.OnAudioConfigurationChanged` and resume its own player, but the game's handler runs after the mod's (it subscribes later), so a resume must be **deferred** a frame or two. The 1.3.1 fix was written by another AI agent; its player code was not seen.
+### D3. A device change silences all audio **[IN-GAME report; mod-side fix reviewed]**
+The game's `SoundController.OnAudioConfigChanged(bool deviceWasChanged)` calls `AudioSettings.Reset(...)` and restarts only wind, grass, rain and birds. After a real device change every other source (the game's music, the mod's player) stays silent. If the device keeps changing, Unity logs "OnAudioConfigurationChanged is being called recursively and therefore the calls have been aborted after two recursions". **That message is the game's.** A mod can subscribe to `AudioSettings.OnAudioConfigurationChanged` and resume its own player, but the game's handler runs after the mod's (it subscribes later), so a resume must be **deferred** a frame or two. The 1.3.1 fix was written by another AI agent and has now been read in the repository: the callback only sets a flag (and the last position), and the player resumes in the next `Update` if the source stopped, so the resume happens after the game's own handler, which is the correct order. The game's own music source is still not resumed.
 
 ### D4. IMGUI has no text input that is safe **[ASSUMED]**
 Typed characters are expected to also reach the game's key bindings (reasoned from the engine, not observed); the window avoids the question by having no text boxes. Offer buttons only. Add files by pasting from the clipboard (`GUIUtility.systemCopyBuffer`), which accepts Explorer's "Copy as path".
@@ -163,8 +166,8 @@ Explicit widths for every column in both. Letting one column expand separately i
 ### D11. Close button and dragging **[drawn in-game; the click itself not reported]**
 Draw an `X` with `GUI.Button` at the top-right of the window **before** `GUI.DragWindow`; the button gets the click first.
 
-### D12. Input leaks while the window is open **[OPEN]**
-User report: with the player window open the camera still turns and clicks in the window act on the player. Known so far: the game's `PlayerStateMachine` has an Overlay state `Paused` that frees the cursor, which may block camera and clicks if the code that reads them checks the state; using it from a mod would also trigger the pause-menu music path and possibly the game's own pause UI (subscribers of `StateChange` unknown). The camera and click handling sources have not been seen. See Part H.
+### D12. Input leaks while the window is open **[TESTED; awaiting the game]**
+**Report:** with the player window open the camera still turned and clicks in the window acted on the player. **Why:** IMGUI draws the window but does nothing to stop the game's own scripts, which read `UnityEngine.Input` every frame (`PlayerInventory` uses `Input.GetKeyDown(KeybindController.Instance.MoveObject) || Input.GetMouseButtonDown(0)`, and gates most of it with `CurrentStateType == StateType.Movement`). **Fix (Extra Music 1.5.0):** `InputBlocker` (B10). **Diagnostic signature of success:** the log line `Input blocker: 17 of 17 Input readers patched.`; of failure: a lower number naming the readers, or a camera that still turns (then the camera reads the mouse some other way: ask for its script). **Alternative not taken:** switch the player to an Overlay state such as `Paused`, `Chatting` or `Console` (the game uses these to stop movement input while a UI is open). Rejected for now because the subscribers of `StateChange` are unknown (the pause UI or the chat box might open) and the mod's own pause-menu music would start. **Config:** `BlockGameInputWhileOpen` (default on).
 
 ---
 
@@ -229,11 +232,17 @@ When another agent has changed the test files, a combined patch fails. Ship `...
 ### G8. Sandbox habits **[RULE]**
 The working directory of the build environment can be wiped between turns. Only the output folder persists: keep deliverables and baselines there, and reinstall tools (PowerShell 7 from GitHub) when a tool is gone. The shell is POSIX `sh`, so `<(...)` process substitution does not work.
 
+### G9. A patch made from LF files meets CRLF working files **[IN-GAME]**
+The author's Windows git keeps LF in the index and CRLF in many working files. A patch with LF lines fails `git apply` on a plain Linux git (context mismatch) but applies with `core.autocrlf=true`, which is what the author's machine uses. **Check a patch the way it will be used:** on a copy of the real repository, `git -c core.autocrlf=true apply --check patch`; and tell the user that with autocrlf off they add `--ignore-whitespace`.
+
+### G10. Ask for the repository copy, `.git` included **[IN-GAME]**
+A zip of the project folder with its `.git` shows the real state: the commit history, uncommitted changes, stray files, and which earlier patches were never applied. It showed that the tests patches of 1.4.0 to 1.4.2 had not been applied (the test suite no longer compiled against the newer window), and that another agent's commits existed. Patches built on a reconstructed baseline are guesses; patches built on the real files can be proven.
+
 ---
 
 # Part H. Open questions
 
-1. **Input blocking for the player window.** Camera and clicks leak. Needs: which script reads mouse look and clicks, and whether it respects `PlayerStateMachine` or `Cursor.lockState`. Candidates: switch to an Overlay state while the window is open (must avoid the pause-menu music and UI), or patch the camera and click readers to return early while the window is open.
+1. **Does the input blocker work in the game?** Needs a run: the log line (`17 of 17 Input readers patched`), then mouse look, clicks and keys with the window open. If the camera still turns, the camera script is needed (it may read the mouse some other way than `Input`).
 2. **Does the in-game settings screen keep `State.Paused`?** Needed for the pause-menu music; test plan item.
 3. **After an audio device change, resume the game's own music, too?** A small addition to the same handler; not built.
 4. **Does a dedicated server apply the production rates through the same settings object?** The code suggests so.
@@ -272,3 +281,9 @@ Every wrong guess in Part F had a missing source file behind it. The cheapest st
 
 ### I9. After a confirmed finding, write it down
 New knowledge goes into this repository in the same change set as the code: a Notes entry (with a diagnostic signature), an Internals row, a Tutorial snippet if the code teaches something new, and a changelog line. See `UPDATING.md`.
+
+### I10. Prove a patch on a copy of the user's real repository
+Apply it there with the user's own settings (`-c core.autocrlf=true`), compare the result with the tree you tested, and run **their** validator and tests in that copy. Do not rely on a tree you rebuilt from memory.
+
+### I11. Check that the user's tests match the user's code
+If the test suite fails to compile after earlier patches, the tests patches were probably not applied. Include the catch-up in the next tests patch, merged with any tests another agent added.

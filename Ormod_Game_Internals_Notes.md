@@ -74,9 +74,19 @@ Clothing layouts **[JSON]**: the NBC pants layout at 2x in the author's release 
 
 Mixer groups **[SRC: AudioMixer.mixer]**: Master, Voices, Machinery, **TitleMusic**, Effects, UI, Voicechat, **IngameMusic**, Ambient.
 
+## 5b. Input **[SRC] [LIST]**
+
+| Item | Fact |
+|---|---|
+| Input API | the **legacy** `UnityEngine.Input`; `UnityEngine.InputLegacyModule.dll` is in the Managed folder and there is no `Unity.InputSystem` **[LIST]** |
+| `KeybindController.Instance` | rebindable keys such as `MoveObject` and `Exit`, and the volume settings **[SRC]** |
+| `PlayerInventory` input | reads `Input.GetKeyDown(KeybindController.Instance.MoveObject) \|\| Input.GetMouseButtonDown(0)` for pick-up, packing and interaction, `Input.GetKeyUp(KeybindController.Instance.Exit)` for leaving the inventory; most of it is gated by `PlayerStateMachine.Instance.CurrentStateType == StateType.Movement` (five places) **[SRC]** |
+| `PlayerStateMachine.SetCurrentState` | refuses to leave an Overlay state unless the new state is Dead or Locked **[SRC]** |
+| IMGUI input | comes from `Event.current`, not from `Input`, so patching `Input` does not affect an IMGUI window **[INFER, standard Unity behaviour]** |
+
 ## 6. What has not been seen (ask for it before relying on it)
 
-- The camera script that reads the mouse and the class that reads clicks (needed to block input while a window is open).
+- The camera script that turns the view with the mouse (the input blocker assumes it reads `UnityEngine.Input`; if the camera still turns with the window open, this file decides the next step).
 - `ItemPlacer`, `PlayerControl`/movement scripts, any "pause menu" UI script, `UIOptionManager`'s in-game use.
 - Per-scene serialized values such as the vanilla `_musicTracks` entries (which clips, which day/night/temperature).
 - The Steam Workshop plumbing of the game (it has none).

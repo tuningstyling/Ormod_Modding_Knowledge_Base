@@ -1220,6 +1220,85 @@ if (changed) _deferred = () => { _library.Save(); _changed(); };
 
 Header cells and row cells must use the same explicit widths (`WindowLayout.ColOn`, `ColLength`, ...), with empty headings for columns that have none. Letting the name column "expand" separately in the header and the rows made the headings drift by about 130 pixels, because the header had no Play and Remove columns to eat the extra width.
 
+### 8.5 Stopping the game from reacting while the window is open
+
+An IMGUI window is drawn on top of the game, but the game's own scripts do not know it is there: they keep reading the mouse and the keyboard every frame, so the camera turned and clicks attacked or used things behind the window. The fix is to make the *game's input readers* answer "nothing" while the window is open.
+
+
+*Source: `Heechee_ExtraMusic/src/InputBlocker.cs`*
+
+```csharp
+internal static bool RealKeyDown(KeyCode key)
+{
+    bool previous = _bypass;
+    _bypass = true;
+    try { return Input.GetKeyDown(key); }
+    finally { _bypass = previous; }
+}
+```
+
+
+*Source: `Heechee_ExtraMusic/src/InputBlocker.cs`*
+
+```csharp
+internal static bool BoolPrefix(ref bool __result)
+{
+    if (!IsBlockingNow) return true;
+    __result = false;
+    return false;
+}
+```
+
+
+*Source: `Heechee_ExtraMusic/src/InputBlocker.cs`*
+
+```csharp
+internal static int Install(Harmony harmony)
+{
+    int patched = 0;
+    var problems = new List<string>();
+    foreach (Target target in Targets)
+    {
+        MethodBase original = target.Getter ? (MethodBase)AccessTools.PropertyGetter(typeof(Input), target.Name) : AccessTools.Method(typeof(Input), target.Name, target.Args);
+        if (original == null) { problems.Add(target.Label + " not found"); continue; }
+        string prefixName = target.Result == Kind.Float ? "FloatPrefix" : (target.Result == Kind.Vector2 ? "Vector2Prefix" : "BoolPrefix");
+        try
+        {
+            harmony.Patch(original, prefix: new HarmonyMethod(AccessTools.Method(typeof(InputBlocker), prefixName)));
+            patched++;
+        }
+        catch (Exception ex) { problems.Add(target.Label + " (" + ex.GetType().Name + ")"); }
+    }
+    Heechee_ExtraMusicPlugin.Log.LogInfo("Input blocker: " + patched + " of " + Targets.Length + " Input readers patched" +
+        (problems.Count == 0 ? "." : "; not patched: " + string.Join(", ", problems.ToArray()) + "."));
+    return patched;
+```
+
+
+*Source: `Heechee_ExtraMusic/src/Heechee_ExtraMusicPlugin.cs`*
+
+```csharp
+if (InputBlocker.RealKeyDown(_toggleKey.Value)) _window.Toggle();      // the real key state, also while the game's input is blocked
+InputBlocker.Blocking = _blockInput.Value && _window.IsOpen;
+```
+
+
+**1. What it is.** The `InputBlocker` class (plus two lines in the plugin's `Update`).
+
+**2. Purpose.** While the player window is open, the camera must not turn, clicks must not reach the player and game keys must not act. The window must keep working, and F9 must still close it.
+
+**3. How it works.**
+- The game reads input through Unity's *legacy input API*, the static class `UnityEngine.Input` (the game's Managed folder has the legacy input module and no new Input System). Code such as `Input.GetKeyDown(...)`, `Input.GetMouseButtonDown(0)` or `Input.GetAxis("Mouse X")` asks "was this pressed?" or "how far did the mouse move?".
+- `Install` finds seventeen of these readers by name and parameter types (`AccessTools.Method`, or `PropertyGetter` for properties such as `anyKey` and `mouseScrollDelta`) and attaches a Harmony **Prefix** to each. A Prefix that returns `false` makes Harmony skip the original method, and whatever was written to `__result` is what the caller gets.
+- `BoolPrefix` answers `false` ("not pressed") while blocking; `FloatPrefix` answers 0 ("the mouse did not move") and `Vector2Prefix` answers a zero vector ("the wheel did not turn"). When not blocking they return `true`, so the original runs and nothing changes.
+- The *bypass*: `RealKeyDown` sets a flag that is private to the current thread (`[ThreadStatic]`) around its own call, so the prefix lets that one read through. Without it, the key that closes the window could not be read while the window is open.
+- The plugin sets `InputBlocker.Blocking = _blockInput.Value && _window.IsOpen;` once per frame, and `Install` writes one log line saying how many of the 17 readers were patched, because these are *extern* (native) engine methods and a failed patch must not be silent.
+
+**4. Effect.** **[TESTED]** (not yet confirmed in the game): with the window open, mouse look, clicks and keys no longer reach the player; the window's own buttons, dragging and scrolling still work, because IMGUI reads its mouse and keyboard from `Event`, not from `Input`. A config entry, `BlockGameInputWhileOpen`, turns the blocking off.
+
+**5. Background.** *Prefix with `ref __result`*: a Harmony Prefix can overwrite the return value. *Extern method*: a method implemented inside the engine's native code; patching it works on Mono in many games but is not guaranteed, hence the log line. *Alternative*: the game's own player state machine has "Overlay" states (Paused, Chatting, Console) that stop movement input. They were not used because nobody knows what else listens to a state change (the pause UI or the chat box might open), so the mod would risk side effects. Reading the game's own camera script would allow a more precise fix; it was not supplied.
+
+
 ---
 
 ## Chapter 9: testing without the game
