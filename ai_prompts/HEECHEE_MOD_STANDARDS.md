@@ -182,3 +182,10 @@ The Ormod knowledge base (`Ormod_Modding_Knowledge_Base`: tutorial, notes, game 
 - **Quote by tool:** code in the tutorial is created with `tools/snippet.py` and re-checked with `tools/verify_snippets.py`; never retyped.
 - **Honest labels:** [IN-GAME] only with evidence from the game (a log line or a screenshot), otherwise [TESTED], [ASSUMED] or [FAILED]. Nothing is promoted by a successful build alone.
 - **Delivery:** like any released project (section 13): changed files plus a patch, not a new zip.
+
+## 15. Patch bundles
+Everything that changes in one answer is delivered as **one zip**, never spread over several messages, answers or days (a half-delivered set leaves the repository in a state nobody tested).
+- **Layout:** one subfolder per mod, plus one for the knowledge base (`Ormod_Modding_Knowledge_Base`) and one for these standards (`Heechee_Standards`). Each has `patches/` (numbered in the order to apply: the main patch, then the tests patch) and `changed_files/` (the full changed files with their repository paths, for when a patch does not apply). At the top: a `README.txt` with the apply order and `apply-patches.ps1`.
+- **Apply script:** `apply-patches.ps1 -RepoRoot <folder with the project folders>` checks every patch of every folder first (`git -c core.autocrlf=true apply --check`) and applies nothing unless all pass; `-CheckOnly` only checks. The standards patch is applied to every project that has `docs\HEECHEE_MOD_STANDARDS.md`.
+- **Verification before delivery:** extract the bundle and run the script, first with `-CheckOnly` and then for real, against copies of the real repositories; compare the results with the tested trees and run each project's own validator and tests there.
+- **New projects and mods** are still delivered as a full zip of the project (section 13).

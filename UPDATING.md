@@ -50,8 +50,8 @@ then add the five parts under it: **1. What it is. 2. Purpose. 3. How it works**
 3. Every new claim has a label and, if it came from a log or screenshot, says so.
 4. The README table and the contents lists mention the new mod or part.
 5. Version and date in `CHANGELOG.md`; `CHECKSUMS.sha256` regenerated **last**.
-6. Delivered as **changed files plus a patch** (`git apply --check` passes), not as a new zip.
+6. Delivered as part of the answer's **single patch bundle** (one zip, one subfolder per mod and one for this knowledge base, each with its patches and changed files; see standards section 15), `git apply --check` passing. Never as a new full zip, and never across several messages.
 
 ## 5. A prompt block to give an AI assistant
 
-> After the code change is done, update the Ormod knowledge base as described in `UPDATING.md`: add or change the Notes entries (with diagnostic signatures and honest status labels), the Internals rows for every game member used, a tutorial section with verbatim snippets made by `tools/snippet.py` and the five-part explanation, the README table, and a changelog line. Run `tools/verify_snippets.py`. Do not change a status label without evidence from the game. Deliver changed files and a patch.
+> After the code change is done, update the Ormod knowledge base as described in `UPDATING.md`: add or change the Notes entries (with diagnostic signatures and honest status labels), the Internals rows for every game member used, a tutorial section with verbatim snippets made by `tools/snippet.py` and the five-part explanation, the README table, and a changelog line. Run `tools/verify_snippets.py`. Do not change a status label without evidence from the game. Deliver it in the same patch bundle as the code change.

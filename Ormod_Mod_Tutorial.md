@@ -938,7 +938,7 @@ private void StartMenuMusic()
 private List<string> MenuTracks()
 {
     bool night = WeatherController.Instance != null && WeatherController.Instance.IsNight;
-    return _library.Tracks.Where(t => t.Enabled && t.Use != TrackUse.Game && (t.Time == TimeOfDay.Any || (t.Time == TimeOfDay.Night) == night))
+    return _library.Tracks.Where(t => t.Enabled && !IsBroken(t.File) && t.Use != TrackUse.Game && (t.Time == TimeOfDay.Any || (t.Time == TimeOfDay.Night) == night))
                           .Select(t => t.File).ToList();
 }
 
@@ -1068,6 +1068,88 @@ internal bool InMenuMode { get { return _menuMode; } }
 **4. Effect.** The player recovers instead of throwing; the log says when it did.
 
 **5. Background.** Calling a native Unity method on a destroyed object throws `NullReferenceException`, not a helpful message. Never hold a Unity object across scene changes without checking it.
+
+### 7.5 Playing one track after another
+
+A music player has one job that is easy to get almost right: when a track ends, start the next one, forever, until the user says stop. The part that decides *which* track comes next is separate from the part that notices the end.
+
+
+*Source: `Heechee_ExtraMusic/src/MusicPlayerService.cs`*
+
+```csharp
+internal void Next(bool auto)
+{
+    if (!auto) LeaveMenuMode();
+    // In menu mode the tracks of the Menu/Both list come up at random and loop until the menu closes.
+    string next = Shuffle && !_menuMode
+        ? NextShuffled(Playable(), auto)
+        : PlaylistOrder.Next(Playable(), Current, _menuMode ? RepeatMode.All : Repeat, _menuMode, _random, auto);
+    if (next == null) { if (auto) Stop(); return; }
+    PlayFile(next);
+}
+```
+
+
+*Source: `Heechee_ExtraMusic/src/MusicPlayerService.cs`*
+
+```csharp
+private string NextShuffled(List<string> playable, bool auto)
+{
+    if (playable.Count == 0) return null;
+    if (auto && Repeat == RepeatMode.One && Current != null && playable.Contains(Current)) return Current;
+    _shuffleQueue.RemoveAll(f => !playable.Contains(f) || f == Current);      // tracks that left the playlist, and the one that just played
+    if (_shuffleQueue.Count == 0)
+    {
+        if (_shuffleRoundActive && Repeat != RepeatMode.All) return null;     // Repeat Off: one round, then stop
+        _shuffleQueue.AddRange(PlaylistOrder.ShuffleRound(playable, Current, _random));
+        _shuffleRoundActive = true;
+    }
+    string next = _shuffleQueue[0];
+    _shuffleQueue.RemoveAt(0);
+    return next;
+}
+```
+
+
+*Source: `Heechee_ExtraMusic/src/PlaylistOrder.cs`*
+
+```csharp
+internal static List<string> ShuffleRound(IList<string> playable, string current, Random random)
+{
+    var round = new List<string>(playable);
+    for (int i = round.Count - 1; i > 0; i--)
+    {
+        int j = random.Next(i + 1);
+        string swap = round[i];
+        round[i] = round[j];
+        round[j] = swap;
+    }
+    if (round.Count > 1 && string.Equals(round[0], current, StringComparison.OrdinalIgnoreCase))
+    {
+        int k = 1 + random.Next(round.Count - 1);
+        string swap = round[0];
+        round[0] = round[k];
+        round[k] = swap;
+    }
+    return round;
+}
+```
+
+
+**1. What it is.** The "which track next" logic of the player: `Next`, the shuffle-round helper `NextShuffled`, and the pure function `ShuffleRound`.
+
+**2. Purpose.** Continuous playback through the playlist (or a shuffled playlist) until the user presses Stop or Pause, without ever getting stuck.
+
+**3. How it works.**
+- Every frame `Update` asks: is a track set, not paused, nothing pending, and the audio source no longer playing? If so, the track has ended and `Next(true)` runs (`auto` means "the track ended by itself", as opposed to the Next button).
+- `Playable()` is the list the player picks from: enabled tracks, **without** the ones whose file failed to load (`IsBroken`). A bad file therefore cannot be picked, so the playlist cannot stall on it. A test found exactly that bug in the earlier version: it kept re-picking the broken file every frame.
+- Without shuffle, `PlaylistOrder.Next` returns the next name in list order, wrapping to the first with *Repeat All*, returning `null` (stop) at the end with *Repeat Off*, and the same track with *Repeat One* when the track ended by itself.
+- With shuffle, `NextShuffled` keeps a queue `_shuffleQueue` for the current *round*. `ShuffleRound` shuffles a copy of the list with the **Fisher-Yates** algorithm (walk from the end, swap each item with a random earlier one), then makes sure the first item is not the track that has just played. When the queue runs out, *Repeat All* starts a new round; otherwise the player stops.
+- If the chosen track's clip is still loading, `PlayFile` only records it as `_pending`; the end-of-track check does nothing while `_pending` is set, and the pending track starts as soon as it is loaded.
+
+**4. Effect.** **[TESTED]** The tracks follow one another through the list (or through shuffled rounds) until Stop or Pause; a file that cannot be decoded is skipped; at game start, while tracks are still loading, the player waits instead of jumping around.
+
+**5. Background.** *Random with replacement* (picking a random track each time) can repeat a track while others have not played, and cannot end after "one pass"; a *shuffle round* (a shuffled copy of the list, used up one by one) is what music players mean by shuffle. Keep the "which next" function free of audio calls so it can be tested.
 
 ---
 

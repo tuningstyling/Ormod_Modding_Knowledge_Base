@@ -169,6 +169,9 @@ Draw an `X` with `GUI.Button` at the top-right of the window **before** `GUI.Dra
 ### D12. Input leaks while the window is open **[TESTED; awaiting the game]**
 **Report:** with the player window open the camera still turned and clicks in the window acted on the player. **Why:** IMGUI draws the window but does nothing to stop the game's own scripts, which read `UnityEngine.Input` every frame (`PlayerInventory` uses `Input.GetKeyDown(KeybindController.Instance.MoveObject) || Input.GetMouseButtonDown(0)`, and gates most of it with `CurrentStateType == StateType.Movement`). **Fix (Extra Music 1.5.0):** `InputBlocker` (B10). **Diagnostic signature of success:** the log line `Input blocker: 17 of 17 Input readers patched.`; of failure: a lower number naming the readers, or a camera that still turns (then the camera reads the mouse some other way: ask for its script). **Alternative not taken:** switch the player to an Overlay state such as `Paused`, `Chatting` or `Console` (the game uses these to stop movement input while a UI is open). Rejected for now because the subscribers of `StateChange` are unknown (the pause UI or the chat box might open) and the mod's own pause-menu music would start. **Config:** `BlockGameInputWhileOpen` (default on).
 
+### D13. A playlist must not stall on one bad file **[TESTED; the stall reproduced in the harness]**
+**What happens:** a player that picks "the next track" and then fails to start it (the file could not be decoded, for example an Ogg Opus file) stays on the track that just ended, and because the end-of-track check runs every frame it picks the same bad file again and again: the music stops for good at the first unsupported file. A second symptom is the same check running every frame while the next track is still loading (with shuffle it picks a different track each frame). **Diagnostic signature:** playback stops after a track; the status line says "Cannot play X: ..." or "Loading X..." and nothing follows. **Rule:** leave tracks that failed to load out of the list the player picks from; do nothing at all while a chosen track is still loading, and start it as soon as it is ready *without* resetting other state (shuffle round, menu mode); make shuffle play **rounds** (every track once in a random order, never starting with the track that just played), because random-with-replacement repeats tracks early and cannot "end after one round".
+
 ---
 
 # Part E. Testing without the game
@@ -238,6 +241,9 @@ The author's Windows git keeps LF in the index and CRLF in many working files. A
 ### G10. Ask for the repository copy, `.git` included **[IN-GAME]**
 A zip of the project folder with its `.git` shows the real state: the commit history, uncommitted changes, stray files, and which earlier patches were never applied. It showed that the tests patches of 1.4.0 to 1.4.2 had not been applied (the test suite no longer compiled against the newer window), and that another agent's commits existed. Patches built on a reconstructed baseline are guesses; patches built on the real files can be proven.
 
+### G11. Deliver patches as one bundle, grouped by mod **[RULE]**
+All patch files of an answer go into **one zip**, one subfolder per mod (also one for the knowledge base and one for the standards), each with its `patches/` and a `changed_files/` copy, plus a README and an apply script. Never spread one change set over several messages or days: the user applies them together, and a half-delivered set leaves the repository in a state nobody tested. Verify the bundle by extracting it and running the apply script in check mode against copies of the real repositories.
+
 ---
 
 # Part H. Open questions
@@ -287,3 +293,6 @@ Apply it there with the user's own settings (`-c core.autocrlf=true`), compare t
 
 ### I11. Check that the user's tests match the user's code
 If the test suite fails to compile after earlier patches, the tests patches were probably not applied. Include the catch-up in the next tests patch, merged with any tests another agent added.
+
+### I12. When asked "is this already in the code?", answer with a test
+Write the test for the wanted behaviour first and run it against the current code. For the playlist request, the code already advanced to the next track, but the test showed three gaps (D13) that a code reading had missed. Report both: what already works and what the test found.

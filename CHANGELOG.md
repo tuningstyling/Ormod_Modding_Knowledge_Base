@@ -2,9 +2,12 @@
 
 Newest first. "KB" is the version of this knowledge base; mod versions are the ones whose code or findings the entry covers.
 
-## KB 1.2.1 - 2026-12-01
+## KB 1.3.0 - 2026-12-02
 
-- Added the knowledge-base version to the README and the declared plugin versions to the project index. The index also identifies Armor X 0.1.19 as not yet covered by the knowledge base and records that StorageSizeX has no versioned plugin source yet.
+- **Delivery rule:** patches go into one bundle (a single zip, one subfolder per mod, the knowledge base and the standards, each with patches and changed files, plus a README and an apply script); added to the Notes (G11), the AI guide (standing rule 6), `UPDATING.md` and standards section 15.
+- **Continuous playback:** new Notes entry D13 (a playlist must not stall on one bad file; shuffle in rounds), process rule I12 (answer "is it already in the code?" with a test), and tutorial section 7.5 (which track comes next: Fisher-Yates shuffle rounds, skipping broken files, waiting for a loading track), with verbatim snippets.
+- Tutorial snippets re-verified (the verifier now checks the new ones).
+- Covers: Heechee_ExtraMusic 1.5.1.
 
 ## KB 1.2.0 - 2026-11-25
 
