@@ -50,7 +50,7 @@ then add the five parts under it: **1. What it is. 2. Purpose. 3. How it works**
 3. Every new claim has a label and, if it came from a log or screenshot, says so.
 4. The README table and the contents lists mention the new mod or part.
 5. Version and date in `CHANGELOG.md`; `CHECKSUMS.sha256` regenerated **last**.
-6. Delivered as part of the answer's **single patch bundle** (one zip, one subfolder per mod and one for this knowledge base, each with its patches and changed files; see standards section 15), `git apply --check` passing. Never as a new full zip, and never across several messages.
+6. Delivered as part of the answer's **single patch bundle** (one zip, one subfolder per mod and one for this knowledge base, each with `patches/` sets by starting version, `changed_files/` and its own `apply.ps1`; `apply-all.ps1` and `.cmd` launchers at the top, because unsigned scripts from a downloaded zip are blocked by the execution policy; standards section 15). Never as a new full zip, and never across several messages.
 
 ## 5. A prompt block to give an AI assistant
 

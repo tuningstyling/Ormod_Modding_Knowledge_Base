@@ -102,3 +102,12 @@ Mixer groups **[SRC: AudioMixer.mixer]**: Master, Voices, Machinery, **TitleMusi
 | Music and audio | `SoundController`, `OfflineSceneController`, the `AudioMixer` asset, `KeybindController`, the Managed folder listing (to confirm Unity modules) |
 | A menu or UI integration | `PlayerStateMachine`, `State`, `StateType`, `PlayerUIController`, `PlayerUIComponent` |
 | A window that blocks game input | the camera and click-reading scripts |
+
+## 8. Reading the Unity player log **[SRC: a real crash log]**
+
+- BepInEx lines appear in the player log as `[Info   :<plugin>] ...`; the first lines list the loaded plugins. A plugin that loaded prints its own `Awake` line.
+- A native crash ends with `Crash!!!`; the crash report folder is named in the log (for example `C:/Users/<user>/AppData/Local/Temp/House 16 Software/ORMOD Directive Playtest/Crashes`) and holds the dump.
+- `Could not allocate memory: System out of memory!` is followed by a *Memory overview* with the Unity allocators (`ALLOC_DEFAULT`, `ALLOC_TEMP_*`, `ALLOC_GFX`, `ALLOC_CACHEOBJECTS`, `ALLOC_TYPETREE`, `ALLOC_PROFILER`): used and reserved bytes. These are Unity's own heaps; managed (Mono) memory, FMOD and other native libraries are not in that list.
+- `D3D11: Failed to create RenderTexture (WxH ...) [0x8007000e]`: `0x8007000e` is `E_OUTOFMEMORY` (the process could not get memory for the resource).
+- `Unloading N unused Assets to reduce memory usage` and `Loaded Objects now: N` are the garbage collection of assets; a very large N after a tool such as UnityExplorer is loaded means memory pressure from tooling.
+- A world start as server logs `Authenticated: ID=1, tier=Server` and many `Replacing existing prefab ...` lines (multiplayer prefab registration) before the first frame in the world.

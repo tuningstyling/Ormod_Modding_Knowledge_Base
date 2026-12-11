@@ -2,11 +2,24 @@
 
 Newest first. "KB" is the version of this knowledge base; mod versions are the ones whose code or findings the entry covers.
 
+## KB 1.4.1 - 2026-12-11
+
+- **Execution policy:** Notes G13 (unsigned scripts from a downloaded zip are blocked: signature, cause, the `.cmd` launcher fix), I15 (run the delivery the way the user will run it), standards section 15 (launchers), `UPDATING.md` item 6.
+- Covers: Heechee_ExtraMusic 1.5.2 (unchanged).
+
+## KB 1.4.0 - 2026-12-10
+
+- **Crash analysis:** Notes D14 (an out-of-memory crash at world entry, what the player log proves and what it cannot), I14 (a crash log proves where, not who), tutorial section 7.6 (measuring what the music costs, with verbatim snippets), Internals section 8 (reading the Unity player log).
+- **Apply scripts:** Notes G12 (an apply script must never stop on a missing earlier version; PowerShell 5.1 and native stderr), standards section 15 rewritten (per-mod `apply.ps1`, unified `apply-all.ps1`, patch sets by starting version, already-applied detection), AI guide rule 6 and `UPDATING.md` item 6.
+- Tutorial section 7.3 re-quoted from the changed loader.
+- Covers: Heechee_ExtraMusic 1.5.2.
+
 ## KB 1.3.0 - 2026-12-02
 
 - **Delivery rule:** patches go into one bundle (a single zip, one subfolder per mod, the knowledge base and the standards, each with patches and changed files, plus a README and an apply script); added to the Notes (G11), the AI guide (standing rule 6), `UPDATING.md` and standards section 15.
 - **Continuous playback:** new Notes entry D13 (a playlist must not stall on one bad file; shuffle in rounds), process rule I12 (answer "is it already in the code?" with a test), and tutorial section 7.5 (which track comes next: Fisher-Yates shuffle rounds, skipping broken files, waiting for a loading track), with verbatim snippets.
 - Tutorial snippets re-verified (the verifier now checks the new ones).
+- **Operator prompt merged** into `AGENTS.md` (verbatim, with integration rules, three surgical edits, conflicts resolved: see `ai_prompts/Operator_Prompt_Merge_Report.md`), into the new-project template, into standards section 16, into the AI guide (rule 8, section 3.1, appendices A and D) and into Notes I13 (status words). The reply format `[Heechee]` applies to every reply.
 - Covers: Heechee_ExtraMusic 1.5.1.
 
 ## KB 1.2.0 - 2026-11-25

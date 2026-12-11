@@ -172,6 +172,12 @@ Draw an `X` with `GUI.Button` at the top-right of the window **before** `GUI.Dra
 ### D13. A playlist must not stall on one bad file **[TESTED; the stall reproduced in the harness]**
 **What happens:** a player that picks "the next track" and then fails to start it (the file could not be decoded, for example an Ogg Opus file) stays on the track that just ended, and because the end-of-track check runs every frame it picks the same bad file again and again: the music stops for good at the first unsupported file. A second symptom is the same check running every frame while the next track is still loading (with shuffle it picks a different track each frame). **Diagnostic signature:** playback stops after a track; the status line says "Cannot play X: ..." or "Loading X..." and nothing follows. **Rule:** leave tracks that failed to load out of the list the player picks from; do nothing at all while a chosen track is still loading, and start it as soon as it is ready *without* resetting other state (shuffle round, menu mode); make shuffle play **rounds** (every track once in a random order, never starting with the track that just played), because random-with-replacement repeats tracks early and cannot "end after one round".
 
+### D14. An out-of-memory crash at world entry, with the music mod loaded **[OPEN: cause not shown by the log]**
+**What was seen (Extra Music 1.5.1, player log):** the plugin loaded (`Input blocker: 17 of 17 Input readers patched.`, 20 tracks); on entering a world as the server the game printed three `D3D11: Failed to create RenderTexture (2560 x 1440 ...) [0x8007000e]`, then `Could not allocate memory: System out of memory!` (16,777,200 B, label TempOverflow) with `ALLOC_DEFAULT` at 1.077 GB used of 1.144 GB reserved and `ALLOC_CACHEOBJECTS` at 592 MB, then `Crash!!!`. No exception from the plugin, no audio activity after startup. UnityExplorer was loaded in the same session (513,349 loaded objects).
+**What it proves:** the process (or the machine) ran out of memory at world entry. **What it does not prove:** how much of it is the music mod; an operating-system level failure at about 1.9 GB of Unity-managed memory usually means the machine's committed memory ran out.
+**Diagnostic signature:** `0x8007000e` render-texture failures followed by `System out of memory`; the "Memory overview" block lists the Unity allocators (it does not list audio, managed memory or other native libraries).
+**Rule:** do not change behaviour on a guess; add a measurement (per-track and process memory lines, Extra Music 1.5.2) and run the two experiments in the test plan (music folder emptied; Windows committed memory before the world).
+
 ---
 
 # Part E. Testing without the game
@@ -244,6 +250,12 @@ A zip of the project folder with its `.git` shows the real state: the commit his
 ### G11. Deliver patches as one bundle, grouped by mod **[RULE]**
 All patch files of an answer go into **one zip**, one subfolder per mod (also one for the knowledge base and one for the standards), each with its `patches/` and a `changed_files/` copy, plus a README and an apply script. Never spread one change set over several messages or days: the user applies them together, and a half-delivered set leaves the repository in a state nobody tested. Verify the bundle by extracting it and running the apply script in check mode against copies of the real repositories.
 
+### G12. An apply script must never stop on a missing earlier version **[IN-GAME report]**
+The bundle's single all-or-nothing script stopped when the standards copies were not at the version its patch expected, so nothing was applied. **Rules:** one `apply.ps1` per mod and one `apply-all.ps1` that runs them for the repositories that exist; patch sets by starting version (`A_from_<newest>`, `B_from_<older>`), first set that fits wins; a patch that is already applied (the `--reverse` check passes) counts as done; a missing repository, an unknown version or an edited file is reported and skipped and never stops the others; a summary table at the end. In Windows PowerShell 5.1, a native command that writes to stderr under `$ErrorActionPreference = 'Stop'` raises an error even for harmless messages, so run `git` with `Continue` and test `$LASTEXITCODE`. The 5.1 behaviour could not be tested on the build machine (PowerShell 7 only): state that.
+
+### G13. Unsigned scripts from a downloaded zip are blocked by the execution policy **[IN-GAME report]**
+**Diagnostic signature:** `File ...\apply.ps1 cannot be loaded. The file ... is not digitally signed. You cannot run this script on the current system.` (`PSSecurityException`, `UnauthorizedAccess`). **Cause:** Windows PowerShell's default policy (RemoteSigned) refuses unsigned scripts that carry the Internet-zone mark a downloaded zip leaves on its files. **Fix delivered:** a `.cmd` launcher next to every script that runs it with `powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0<script>.ps1" %*` (policy bypassed for that one process only; a group policy can still forbid it); alternatives in the README: `Get-ChildItem -Recurse . | Unblock-File`, or the same command by hand. The `.cmd` files could not be run on the build machine (Linux): state that.
+
 ---
 
 # Part H. Open questions
@@ -296,3 +308,12 @@ If the test suite fails to compile after earlier patches, the tests patches were
 
 ### I12. When asked "is this already in the code?", answer with a test
 Write the test for the wanted behaviour first and run it against the current code. For the playlist request, the code already advanced to the next track, but the test showed three gaps (D13) that a code reading had missed. Report both: what already works and what the test found.
+
+### I13. Keep the status words apart
+Say for each deliverable, separately, whether it was *reviewed* (read), *compiled against stand-ins*, *tests run* (with the count) and *run in the game* (reported by the user). A review is never reported as a test run, and "done" is never used without the real game assemblies: write "not built against real assemblies". This is part of the operator prompt (`AGENTS.md`, standards section 16).
+
+### I14. A crash log proves where, not who
+Read what the log shows and what it cannot show, write both down, and add the measurement that separates the candidates before changing code. Ship the measurement and the experiment together, so one run decides.
+
+### I15. Run the delivery the way the user will run it
+The first bundle was only tested with the script run directly under PowerShell 7 on Linux, so the execution policy, the Windows PowerShell 5.1 stderr behaviour and the zone mark were never exercised. List what the real route adds (the Windows entry point, the shell version, a downloaded file) and either test it or say plainly that it was not tested.

@@ -970,6 +970,7 @@ internal void Release()
 private IEnumerator Load(string file)
 {
     string path = _library.PathOf(file);
+    if (_processBefore < 0) _processBefore = ProcessMemory();
     var entry = new Entry { Stamp = StampOf(file) };
     if (!File.Exists(path))
     {
@@ -997,7 +998,17 @@ private IEnumerator Load(string file)
                     if (clip != null) UnityEngine.Object.Destroy(clip);
                     entry.Error = "Unity could not decode the file (it must be Ogg Vorbis; Ogg Opus is not supported)";
                 }
-                else { clip.name = Path.GetFileNameWithoutExtension(file); entry.Clip = clip; }
+                else
+                {
+                    clip.name = Path.GetFileNameWithoutExtension(file);
+                    entry.Clip = clip;
+                    try { entry.FileBytes = new FileInfo(path).Length; } catch (Exception) { entry.FileBytes = 0; }
+                    entry.DecodedBytes = MemoryReport.DecodedBytes(clip.samples, clip.channels);
+                    entry.KeptDecoded = clip.loadType == AudioClipLoadType.DecompressOnLoad;
+                    _reportDue = true;
+                    Heechee_ExtraMusicPlugin.Log.LogInfo(MemoryReport.TrackLine(file, entry.FileBytes, clip.length, clip.channels, clip.frequency, clip.loadType.ToString(), entry.DecodedBytes));
+                    if (entry.KeptDecoded) Heechee_ExtraMusicPlugin.Log.LogWarning("\"" + file + "\" is kept decoded in memory (" + MemoryReport.Megabytes(entry.DecodedBytes) + "), not compressed.");
+                }
             }
         }
     }
@@ -1005,10 +1016,7 @@ private IEnumerator Load(string file)
     if (_entries.TryGetValue(file, out old) && old.Clip != null) UnityEngine.Object.Destroy(old.Clip);
     _entries[file] = entry;
 }
-
-private DateTime StampOf(string file)
 ```
-
 
 **1. What it is.** A *coroutine* that loads one `.ogg` file as an `AudioClip`.
 
@@ -1018,6 +1026,7 @@ private DateTime StampOf(string file)
 - A coroutine is a method that can pause with `yield return` and resume on a later frame. `yield return request.SendWebRequest()` waits for the file read without freezing the game.
 - `UnityWebRequestMultimedia.GetAudioClip(uri, AudioType.OGGVORBIS)` reads the file; the `file://` URI is built with `new Uri(path).AbsoluteUri` so spaces and special characters are encoded.
 - `handler.streamAudio = false;` **must come before** `handler.compressed = true;` because Unity warns "Audio compression is not valid as streamAudio is set to true" if the order is reversed. **[IN-GAME]** That warning appeared in the first version.
+- On success the loader also records the size of the file on disk, what the clip would take if it were decoded, and its load type, and writes one line to the log (section 7.6).
 - After `GetContent`, the code waits (up to 10 s) while `clip.loadState` is `Loading`, then rejects clips that are `Failed` or have zero length, with the message that the file must be **Ogg Vorbis**. **[IN-GAME]** One error in the first log, "Cannot create FMOD::Sound instance ... Unsupported file or audio format", is the typical sign of an Ogg file that holds Opus or FLAC instead of Vorbis.
 
 **4. Effect.** Valid files become playable clips; broken ones show "error" in the window, and the rest keep working.
@@ -1150,6 +1159,50 @@ internal static List<string> ShuffleRound(IList<string> playable, string current
 **4. Effect.** **[TESTED]** The tracks follow one another through the list (or through shuffled rounds) until Stop or Pause; a file that cannot be decoded is skipped; at game start, while tracks are still loading, the player waits instead of jumping around.
 
 **5. Background.** *Random with replacement* (picking a random track each time) can repeat a track while others have not played, and cannot end after "one pass"; a *shuffle round* (a shuffled copy of the list, used up one by one) is what music players mean by shuffle. Keep the "which next" function free of audio calls so it can be tested.
+
+### 7.6 Measuring what the music costs (a crash log, and what it can and cannot say)
+
+Version 1.5.1 was reported to crash the game when entering a world. The player log did not name the mod: it showed an *out-of-memory* crash (three failed 2560 x 1440 render texture allocations with error `0x8007000e`, then "Could not allocate memory: System out of memory" for a 16 MB temporary buffer) and no error from the plugin. A crash log tells you **where** the process died, not **who** used the memory, so the right step was to add a measurement instead of changing behaviour on a guess.
+
+*Source: `Heechee_ExtraMusic/src/MemoryReport.cs`*
+
+```csharp
+internal static string TrackLine(string file, long fileBytes, float seconds, int channels, int frequency, string loadType, long decodedBytes)
+{
+    return "Loaded \"" + file + "\": " + Megabytes(fileBytes) + " on disk, " + Duration(seconds) + ", " + channels.ToString(CultureInfo.InvariantCulture) + " ch, " +
+           frequency.ToString(CultureInfo.InvariantCulture) + " Hz, " + loadType + "; decoded it would be about " + Megabytes(decodedBytes) + ".";
+}
+```
+
+*Source: `Heechee_ExtraMusic/src/ClipLoader.cs`*
+
+```csharp
+private void ReportMemory()
+{
+    int clips = 0, kept = 0;
+    long files = 0, decoded = 0;
+    foreach (Entry e in _entries.Values)
+    {
+        if (e.Clip == null) continue;
+        clips++; files += e.FileBytes; decoded += e.DecodedBytes;
+        if (e.KeptDecoded) kept++;
+    }
+    Heechee_ExtraMusicPlugin.Log.LogInfo(MemoryReport.Summary(clips, files, decoded, kept, _processBefore, ProcessMemory()));
+}
+```
+
+**1. What it is.** `MemoryReport.TrackLine` (a pure function that formats one log line) and `ClipLoader.ReportMemory` (the summary written when the loading queue is empty).
+
+**2. Purpose.** Show, with numbers, how much memory the loaded music takes: per track and in total, and how much the whole game process grew while the tracks were loaded.
+
+**3. How it works.**
+- When a clip has loaded, the loader asks the clip for its length, channels, frequency and `loadType` (`CompressedInMemory` keeps it about as small as the file; `DecompressOnLoad` keeps it decoded, which is roughly ten times larger), reads the file size, and computes the decoded size as `samples * channels * 2` bytes (16-bit audio). One line per track goes to the log.
+- `ReportMemory` adds the figures of all loaded clips and reads `Process.GetCurrentProcess().PrivateMemorySize64`, the memory the process has committed, before the first track and now.
+- The number formatting uses the invariant culture, so the lines read the same on every machine (the author's Windows uses a decimal comma).
+
+**4. Effect.** **[TESTED]** (109 checks; the numbers on a real game are still to be read). On the next run the log answers "is it the music?" with a measured size, and an experiment (the same world with the music folder emptied) answers it with a yes or a no.
+
+**5. Background.** `D3D11 ... 0x8007000e` is `E_OUTOFMEMORY`. A native *system* out-of-memory at about 1.9 GB of Unity-managed memory in a 64-bit process usually means the machine's committed memory (RAM plus page file) ran out, not that the process hit a limit of its own. *Private bytes* (what the process has committed) is the figure that matters for that, not the working set.
 
 ---
 

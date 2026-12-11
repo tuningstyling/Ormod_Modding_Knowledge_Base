@@ -1,7 +1,5 @@
 # Ormod Modding Knowledge Base
 
-**Knowledge-base version:** `1.2.1` · **Updated:** `2026-12-01`
-
 Notes, a tutorial and an AI-agent guide for making **BepInEx 6 / Unity** mods for **ORMOD: Directive Playtest**, written from the work on twelve real mods. It is modelled on the structure of the [Windrose UE4SS Modding Notes](https://github.com/dgomiller/Windrose-UE4SS-Modding-Notes) (a README index, a numbered notes file, an engine-internals file, recorded dead ends), with two additions: a teaching tutorial that explains every code snippet, and the AI prompts and working rules used to produce the mods.
 
 > **How reliable is it?** Every finding carries a status: **[IN-GAME]** (the author saw it work or fail), **[TESTED]** (checked against the game's source files and a test harness, not yet reported from the game), **[FAILED]**, **[ASSUMED]**. The mods were written without access to the game or the .NET SDK; only the author's game sessions can promote a finding to [IN-GAME]. Where a guess was wrong, the notes say so.
@@ -15,29 +13,24 @@ Notes, a tutorial and an AI-agent guide for making **BepInEx 6 / Unity** mods fo
 | [`Ormod_Game_Internals_Notes.md`](Ormod_Game_Internals_Notes.md) | A reference of the game's classes, fields and facts the mods rely on, plus "which files to ask for" per kind of mod | you need an exact member name |
 | [`Ormod_AI_Agent_Knowledge.md`](Ormod_AI_Agent_Knowledge.md) | The standing rules, the working procedure, prompt templates, habits, and the agent prompts embedded verbatim | you brief an AI assistant |
 | [`UPDATING.md`](UPDATING.md), [`CHANGELOG.md`](CHANGELOG.md), [`tools/`](tools/) | how to keep this repository current with every new mod and finding; what changed; the snippet and verify scripts | you finish a mod or find something out |
-| [`ai_prompts/`](ai_prompts/) | The master prompt (`AGENTS.md`), adapters for each AI tool, the review-role addendum, the mod standards, the directive check script | you set up a repository or an agent |
+| [`ai_prompts/`](ai_prompts/) | The master prompt (`AGENTS.md`, now including Heechee's operator prompt and its merge report), adapters for each AI tool, the review-role addendum, the mod standards, the directive check script | you set up a repository or an agent |
 
-## Mod projects and versions
+## The mods behind the notes
 
-Versions below are the numeric plugin versions declared in each project and its plugin metadata. Some project README headers append `-source` to identify a source snapshot; that suffix is not part of the plugin version.
-
-| Mod | Plugin version | What it does | Where to read about it |
-|---|---|---|---|
-| Bag Size X | `2.1.6` | bag grid x2 to x10 and carry capacity (source held by the author) | Notes C2 |
-| Clothing Size X | `1.0.5` | clothing grids and layouts | Notes C1, C2; Tutorial ch. 4 |
-| Ammo Crate X | `1.4.0` | crate capacity per caliber; fixes a vanilla inspect-menu bug | Tutorial ch. 3; Notes C3 |
-| Magazine X | `1.0.0` | magazine capacity by percent | Tutorial ch. 3; Notes C4 |
-| Slot Guard | `1.1.0` | stops an orphan item from breaking the inventory | Tutorial ch. 4; Notes C1 |
-| Sort X | `1.0.0` | F6 sorts bags and clothing | Tutorial ch. 4 |
-| Workshop Loader | `1.0.0` | loads Steam Workshop items into BepInEx (Nexus only) | Notes G2 |
-| Instant Crafting X | `1.2.0` | recipe times | Tutorial ch. 5; Notes C5 |
-| Instant Harvesting X | `1.0.0` | trees, ore, scrap, bushes, water filling, fire lighting | Tutorial ch. 5; Notes C6, C7 |
-| Instant Packing | `1.0.0` | packing with the Crafting Kit | Tutorial ch. 5; Notes C7, C9 |
-| Instant Workbenches | `1.0.0` | workbench production (powered and unpowered) | Tutorial ch. 6; Notes C8 |
-| Extra Music | `1.5.0` | your own `.ogg` music in the game's rotation, title screen and pause menu, with an in-game player | Tutorial ch. 7 to 8; Notes C10 to C12, D |
-| Armor X | `0.1.19` | adds seven spawnable armor/equipment items by cloning vanilla clothing and a backpack | Not yet covered by the tutorial, notes or internals |
-
-`Heechee_StorageSizeX` is also present in the workspace, but currently contains only agent directives: it has no project file, plugin source or README from which to establish a version. It is therefore not listed as a versioned plugin.
+| Mod | What it does | Where to read about it |
+|---|---|---|
+| Bag Size X | bag grid x2 to x10 and carry capacity (source held by the author) | Notes C2 |
+| Clothing Size X | clothing grids and layouts | Notes C1, C2; Tutorial ch. 4 |
+| Ammo Crate X | crate capacity per caliber; fixes a vanilla inspect-menu bug | Tutorial ch. 3; Notes C3 |
+| Magazine X | magazine capacity by percent | Tutorial ch. 3; Notes C4 |
+| Slot Guard | stops an orphan item from breaking the inventory | Tutorial ch. 4; Notes C1 |
+| Sort X | F6 sorts bags and clothing | Tutorial ch. 4 |
+| Workshop Loader | loads Steam Workshop items into BepInEx (Nexus only) | Notes G2 |
+| Instant Crafting X | recipe times | Tutorial ch. 5; Notes C5 |
+| Instant Harvesting X | trees, ore, scrap, bushes, water filling, fire lighting | Tutorial ch. 5; Notes C6, C7 |
+| Instant Packing | packing with the Crafting Kit | Tutorial ch. 5; Notes C7, C9 |
+| Instant Workbenches | workbench production (powered and unpowered) | Tutorial ch. 6; Notes C8 |
+| Extra Music | your own `.ogg` music in the game's rotation, title screen and pause menu, with an in-game player | Tutorial ch. 7 to 8; Notes C10 to C12, D |
 
 ## Using it
 
