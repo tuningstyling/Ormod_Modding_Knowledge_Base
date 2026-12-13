@@ -2,6 +2,13 @@
 
 Everything an AI coding assistant (or a person briefing one) needs to continue making Ormod mods: the standing prompts, the working rules, how requests were handled, templates, and the habits that avoided or caused problems. The prompt files themselves are in `ai_prompts/` and are copied **verbatim**; this document explains them and adds the working knowledge around them.
 
+For project coverage, read `Ormod_Project_Inventory.md` first. It distinguishes active mods from
+shared standards, archived work, patch snapshots and incomplete placeholders. In particular,
+`Heechee_ArmorX` adds a new-equipment pattern: register cloned entity prefabs after
+`ServerEntitySerializer.Initialize`, add visual aliases before each `PlayerClothesManager.Initialize`,
+and test local, remote, save/reload and loot-table behavior separately. `Heechee_StorageSizeX`
+currently has no implementation evidence and must not be described as a working mod.
+
 ## 1. What is in `ai_prompts/`
 
 | File | What it is | Who reads it |

@@ -1547,3 +1547,97 @@ Always find the *first* error in the log and the lines before it; later errors a
 5. **Check who needs the mod** (your own client, or the host).
 6. **Choose the smallest patch** (Postfix after the start site, not a rewrite) and write the logic as a pure function you can test.
 7. **List what you deliberately did not change** (cooldowns, animations, skills, yields) in the README, so players are not surprised.
+
+---
+
+## Chapter 12: adding equipment by cloning vanilla prefabs
+
+`Heechee_ArmorX` adds new spawnable equipment without editing the original assets. This is a
+different problem from changing a value on an existing item: the new ID must be known to the
+entity serializer, and clothing visuals must be known to every relevant clothing manager.
+
+*Source: `Heechee_ArmorX/src/Patches/ServerEntitySerializerPatch.cs`*
+
+```csharp
+[HarmonyPatch(typeof(ServerEntitySerializer), nameof(ServerEntitySerializer.Initialize))]
+internal static class ServerEntitySerializerPatch
+{
+    [HarmonyPostfix]
+    private static void AfterInitialize(ServerEntitySerializer __instance)
+    {
+        ArmorItemRegistration.RegisterAll(__instance);
+    }
+}
+```
+
+**1. What it is.** A Harmony postfix that runs after the game's serialized entity-prefab lookup
+has been built.
+
+**2. Purpose.** It gives the armor mod a safe initialization point to clone vanilla equipment and
+add the new IDs to the lookup used by spawning and entity replication.
+
+**3. How it works.** `HarmonyPatch` names the exact game method. `__instance` is the serializer
+that owns the lookup. `RegisterAll` is kept outside the patch class so registration can be tested
+and made repeat-safe. The patch runs after vanilla initialization, because inserting before that
+would risk being overwritten.
+
+**4. Effect.** The current project registers seven IDs, including a legacy jacket alias. The
+user-reported solo evidence confirms spawning, inventory, equipping and save/reload for the new
+items; exact stat values and multiplayer behavior remain open.
+
+**5. Background.** A prefab is a template, not an item instance. In this game the string item ID
+used by the entity serializer is separate from the per-instance serialized entity number, so both
+the lookup and the cloned template matter.
+
+### 12.1 A visual alias is a second registration path
+
+*Source: `Heechee_ArmorX/src/Patches/PlayerClothesManagerPatch.cs`*
+
+```csharp
+[HarmonyPatch(typeof(PlayerClothesManager), nameof(PlayerClothesManager.Initialize))]
+internal static class PlayerClothesManagerPatch
+{
+    private const BindingFlags InstanceFields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+    private static readonly FieldInfo ClothingObjectsField = AccessTools.Field(typeof(PlayerClothesManager), "_clothingObjects");
+
+    [HarmonyPrefix]
+    private static void BeforeInitialize(PlayerClothesManager __instance)
+    {
+        foreach (var definition in ArmorRegistry.All)
+        {
+            AddVisualAlias(__instance, definition);
+        }
+
+        AddVisualAlias(__instance, ArmorRegistry.LegacyJacket);
+    }
+
+    private static void AddVisualAlias(PlayerClothesManager manager, ArmorDefinition definition)
+    {
+        if (ClothingObjectsField?.GetValue(manager) is not IList entries || entries.IsReadOnly || entries.IsFixedSize)
+```
+
+**1. What it is.** A prefix that copies a vanilla clothing entry to the new item ID before the
+manager converts its serialized list into a lookup.
+
+**2. Purpose.** Spawnability and appearance are separate contracts. Without this alias, an item
+can exist in the inventory while the equipped-player renderer has no mesh mapping.
+
+**3. How it works.** Reflection obtains the private `_clothingObjects` list. The code checks that
+the list exists and is mutable, then finds the base entry, copies its fields into a new entry and
+replaces only the ID. Missing mappings are logged instead of silently producing a broken visual.
+
+**4. Effect.** The mod reuses vanilla meshes and materials; it does not create custom assets or
+modify the originals. Different managers may have different visual lists, so each manager must be
+handled independently.
+
+**5. Background.** Reflection is a runtime name lookup. It is useful for private serialized
+structures, but it can fail when a field, constructor or list shape changes; null checks and
+diagnostic logs are part of the feature, not optional polish.
+
+### 12.2 What not to copy blindly
+
+ArmorX separates scalar buffs from structural data. Protection, insulation and bag movement/carry
+values are continuous and can be scaled from the vanilla clone. Grid dimensions, segmented storage
+and hotbar slots are structural and remain inherited. If a future mod wants larger armor storage,
+it should use the tested BagSizeX/ClothingSizeX planners and SlotGuard compatibility rules rather
+than multiplying every serialized field.

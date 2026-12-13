@@ -2,6 +2,12 @@
 
 Newest first. "KB" is the version of this knowledge base; mod versions are the ones whose code or findings the entry covers.
 
+## KB 1.5.0 - 2026-12-13
+
+- Added `Ormod_Project_Inventory.md`, covering all active mod projects, shared standards/directive projects, archived work, patch snapshots and the incomplete `Heechee_StorageSizeX` placeholder.
+- Integrated `Heechee_ArmorX` into the README, tutorial chapter 12, Notes Part J and Game Internals: runtime prefab cloning, separate clothing visual registration, scalar-versus-structural data, and multiplayer evidence limits.
+- Covers: `Heechee_ArmorX` 0.1.19 and the workspace state inspected on 2026-12-13; existing mod coverage remains unchanged.
+
 ## KB 1.4.1 - 2026-12-11
 
 - **Execution policy:** Notes G13 (unsigned scripts from a downloaded zip are blocked: signature, cause, the `.cmd` launcher fix), I15 (run the delivery the way the user will run it), standards section 15 (launchers), `UPDATING.md` item 6.

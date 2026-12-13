@@ -1,6 +1,6 @@
 # Ormod Modding Knowledge Base
 
-Notes, a tutorial and an AI-agent guide for making **BepInEx 6 / Unity** mods for **ORMOD: Directive Playtest**, written from the work on twelve real mods. It is modelled on the structure of the [Windrose UE4SS Modding Notes](https://github.com/dgomiller/Windrose-UE4SS-Modding-Notes) (a README index, a numbered notes file, an engine-internals file, recorded dead ends), with two additions: a teaching tutorial that explains every code snippet, and the AI prompts and working rules used to produce the mods.
+Notes, a tutorial and an AI-agent guide for making **BepInEx 6 / Unity** mods for **ORMOD: Directive Playtest**, written from the work on the mod projects in this workspace. It is modelled on the structure of the [Windrose UE4SS Modding Notes](https://github.com/dgomiller/Windrose-UE4SS-Modding-Notes) (a README index, a numbered notes file, an engine-internals file, recorded dead ends), with two additions: a teaching tutorial that explains every code snippet, and the AI prompts and working rules used to produce the mods.
 
 > **How reliable is it?** Every finding carries a status: **[IN-GAME]** (the author saw it work or fail), **[TESTED]** (checked against the game's source files and a test harness, not yet reported from the game), **[FAILED]**, **[ASSUMED]**. The mods were written without access to the game or the .NET SDK; only the author's game sessions can promote a finding to [IN-GAME]. Where a guess was wrong, the notes say so.
 
@@ -14,6 +14,7 @@ Notes, a tutorial and an AI-agent guide for making **BepInEx 6 / Unity** mods fo
 | [`Ormod_AI_Agent_Knowledge.md`](Ormod_AI_Agent_Knowledge.md) | The standing rules, the working procedure, prompt templates, habits, and the agent prompts embedded verbatim | you brief an AI assistant |
 | [`UPDATING.md`](UPDATING.md), [`CHANGELOG.md`](CHANGELOG.md), [`tools/`](tools/) | how to keep this repository current with every new mod and finding; what changed; the snippet and verify scripts | you finish a mod or find something out |
 | [`ai_prompts/`](ai_prompts/) | The master prompt (`AGENTS.md`, now including Heechee's operator prompt and its merge report), adapters for each AI tool, the review-role addendum, the mod standards, the directive check script | you set up a repository or an agent |
+| [`Ormod_Project_Inventory.md`](Ormod_Project_Inventory.md) | coverage map of every active mod, support project, archive and delivery snapshot under `Ormod-Directive` | you need to know what was inspected or where a finding belongs |
 
 ## The mods behind the notes
 
@@ -31,6 +32,11 @@ Notes, a tutorial and an AI-agent guide for making **BepInEx 6 / Unity** mods fo
 | Instant Packing | packing with the Crafting Kit | Tutorial ch. 5; Notes C7, C9 |
 | Instant Workbenches | workbench production (powered and unpowered) | Tutorial ch. 6; Notes C8 |
 | Extra Music | your own `.ogg` music in the game's rotation, title screen and pause menu, with an in-game player | Tutorial ch. 7 to 8; Notes C10 to C12, D |
+| Armor X | spawnable equipment clones based on vanilla clothing, a bag and a helmet | Tutorial ch. 12; Notes J; Internals 2 and 6 |
+
+`Heechee_StorageSizeX` is also present, but it contains no implementation, tests, README or
+reference source. It is recorded as an incomplete project in the [project inventory](Ormod_Project_Inventory.md),
+not presented as a working mod.
 
 ## Using it
 

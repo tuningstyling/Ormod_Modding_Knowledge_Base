@@ -88,6 +88,29 @@ Mixer groups **[SRC: AudioMixer.mixer]**: Master, Voices, Machinery, **TitleMusi
 
 - The camera script that turns the view with the mouse (the input blocker assumes it reads `UnityEngine.Input`; if the camera still turns with the window open, this file decides the next step).
 - `ItemPlacer`, `PlayerControl`/movement scripts, any "pause menu" UI script, `UIOptionManager`'s in-game use.
+
+## 7. Added equipment and registration **[SRC] [JSON]**
+
+| Class | Member | Facts | Used by |
+|---|---|---|---|
+| `ServerEntitySerializer` | `Initialize()`, `EntitiyPrefabLookup` | Builds the string-ID prefab lookup from serialized entity prefabs; the public lookup is mutable, but duplicate IDs are not tolerated by the initialization `Dictionary.Add` path | Armor X |
+| `ServerEntitySerializer` | `SpawnEntity()` | Server-gated ordinary item spawning uses the string item ID and a separate `uint SerializeID`; this is not Mirror's `NetworkIdentity.netId` | Armor X |
+| `PlayerClothesManager` | `_clothingObjects`, `Initialize()`, `AddClothingItem()`, `GetClothingMesh()` | Each manager builds its own clothing-ID lookup; unknown IDs are ignored or fail lookup, so the visual alias must be added before initialization in every relevant manager | Armor X |
+| `ClothingItem` | `_bulletProtection`, `_meleeProtection`, `_bleedProtection`, `_minPenetration`, `_insulation`, `_coldProtection`, `_heatProtection` | Continuous clothing modifier fields; Armor X scales these on clones | Armor X |
+| `Bag` | `_movementSpeed`, `_ergonomics`, `_addsCarryCapacity`, `_containerVolume`, `_addsHotbarSlots` | Bag scalar modifiers are distinct from structural storage geometry and hotbar data | Armor X, Bag Size X |
+| `ItemDatabase` | `Initialize()`, `GetItem()`, `AddToSpawnQueue()` | Initializes serialized loot/lookups but is not a confirmed general item-registration API; loot-table integration is separate from runtime prefab cloning | Armor X, Ammo Crate X |
+
+## 8. Armor evidence and unresolved runtime questions **[IN-GAME report; otherwise TESTED/OPEN]**
+
+AssetRipper/UABEA references supplied with `Heechee_ArmorX` verify the selected base IDs,
+serialized modifier fields, prefab references and separate clothing-manager lists. The project
+handoff reports solo spawning, inventory, equipping and save/reload for the new items, while exact
+stat values, remote visuals, host/client registration and loot-table integration remain unverified.
+The selected vanilla mesh mappings are reference material only; the originals are read-only and
+the current plugin does not include custom meshes or asset bundles.
+
+The project inventory records `Heechee_StorageSizeX` as incomplete: no source or implementation
+was present, so there are no game-internals claims for it.
 - Per-scene serialized values such as the vanilla `_musicTracks` entries (which clips, which day/night/temperature).
 - The Steam Workshop plumbing of the game (it has none).
 

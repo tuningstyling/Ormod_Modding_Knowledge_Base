@@ -25,6 +25,7 @@ Hard-won findings from building twelve BepInEx 6 mods for **ORMOD: Directive Pla
 - **Part G. Releasing and delivering changes** (G1 to G8)
 - **Part H. Open questions**
 - **Part I. Process rules** (flat rules from real mistakes)
+- **Part J. Added equipment and project coverage** (Armor X and incomplete Storage Size X)
 
 ---
 
@@ -317,3 +318,40 @@ Read what the log shows and what it cannot show, write both down, and add the me
 
 ### I15. Run the delivery the way the user will run it
 The first bundle was only tested with the script run directly under PowerShell 7 on Linux, so the execution policy, the Windows PowerShell 5.1 stderr behaviour and the zone mark were never exercised. List what the real route adds (the Windows entry point, the shell version, a downloaded file) and either test it or say plainly that it was not tested.
+
+---
+
+# Part J. Added equipment and project coverage
+
+### J1. New equipment has separate registration paths **[TESTED; solo runtime reported]**
+`Heechee_ArmorX` showed that adding a spawnable item is not one operation. The postfix after
+`ServerEntitySerializer.Initialize` clones vanilla entity prefabs into the mutable prefab lookup.
+`PlayerClothesManager.Initialize` is a separate path: it needs an ID-to-visual entry in each
+manager that can render the item. Item database loot tables are another path and are deliberately
+not changed by the current clone-based mod.
+
+**Diagnostic signature:** an admin spawn succeeds but the item has no equipped visual, or a remote
+peer cannot resolve the item ID. **Rule:** test entity lookup, inventory, local visuals, remote
+visuals, save/reload and loot-table behavior as separate milestones. A local spawn/equip result
+does not prove multiplayer compatibility.
+
+### J2. Clone continuous modifiers; preserve structural equipment data **[TESTED]**
+ArmorX scales clothing protection/temperature fields and the backpack's movement, ergonomics and
+carry-capacity fields from a configured multiplier. It preserves storage dimensions, segmented
+container volume and hotbar slots. The size mods are the contrasting case: they intentionally
+replace container geometry through a planner. **Rule:** classify each field as continuous or
+structural before scaling it; never multiply a `Vector2`, segment layout or slot count merely
+because a balance multiplier exists.
+
+### J3. Runtime clone registration must be repeat-safe **[TESTED]**
+The registry carries stable base IDs, new IDs, display names and a legacy alias. Registration
+checks for existing IDs and logs missing base prefabs or visual entries. The clone remains inactive
+as a template until the game's entity-handling path instantiates it. **Rule:** patch after the
+lookup is built, avoid duplicate dictionary keys, and make the operation safe if initialization
+runs again during a scene change.
+
+### J4. `Heechee_StorageSizeX` is not evidence of a mod **[IN-GAME workspace inspection]**
+The project directory contains only `AGENTS.md`, `CLAUDE.md`, standards/directive backups and the
+directive check script. There is no README, `.csproj`, `src`, `tests`, reference source or build
+output. **Rule:** record the project as an incomplete placeholder and do not invent a storage-size
+implementation or promote it into the supported-mod list until source and tests exist.
