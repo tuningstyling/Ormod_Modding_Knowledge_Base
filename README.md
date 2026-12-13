@@ -8,8 +8,8 @@ Notes, a tutorial and an AI-agent guide for making **BepInEx 6 / Unity** mods fo
 
 | File | What it is | Read it when |
 |---|---|---|
-| [`Ormod_Mod_Tutorial.md`](Ormod_Mod_Tutorial.md) | Eleven chapters (the last one is worked examples). Each code snippet (copied verbatim from a real mod) is followed by *what it is, purpose, how it works, effect in the game, background concepts* | you are new to Unity or to this game |
-| [`Ormod_Modding_Notes.md`](Ormod_Modding_Notes.md) | Numbered findings in parts A to H: setup, Harmony patterns, game systems, audio and IMGUI, testing, dead ends, releasing, open questions | you hit a problem or start a new mod |
+| [`Ormod_Mod_Tutorial.md`](Ormod_Mod_Tutorial.md) | Twelve chapters, including runtime equipment clones and worked examples. Each code snippet (copied verbatim from a real mod) is followed by *what it is, purpose, how it works, effect in the game, background concepts* | you are new to Unity or to this game |
+| [`Ormod_Modding_Notes.md`](Ormod_Modding_Notes.md) | Numbered findings in parts A to J: setup, Harmony patterns, game systems, audio and IMGUI, testing, dead ends, releasing, open questions, equipment registration and project coverage | you hit a problem or start a new mod |
 | [`Ormod_Game_Internals_Notes.md`](Ormod_Game_Internals_Notes.md) | A reference of the game's classes, fields and facts the mods rely on, plus "which files to ask for" per kind of mod | you need an exact member name |
 | [`Ormod_AI_Agent_Knowledge.md`](Ormod_AI_Agent_Knowledge.md) | The standing rules, the working procedure, prompt templates, habits, and the agent prompts embedded verbatim | you brief an AI assistant |
 | [`UPDATING.md`](UPDATING.md), [`CHANGELOG.md`](CHANGELOG.md), [`tools/`](tools/) | how to keep this repository current with every new mod and finding; what changed; the snippet and verify scripts | you finish a mod or find something out |

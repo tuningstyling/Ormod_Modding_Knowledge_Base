@@ -111,6 +111,15 @@ the current plugin does not include custom meshes or asset bundles.
 
 The project inventory records `Heechee_StorageSizeX` as incomplete: no source or implementation
 was present, so there are no game-internals claims for it.
+
+## 9. Requesting source for new equipment
+
+For an item addition, request the serialized entity-prefab registry, `ServerEntitySerializer`,
+`EntityHandeler`, `SaveManager`, `PlayerClothesManager`, `CharacterModelController`, and the
+relevant base item prefab/component. Request each player visual manager and its referenced model
+assets when appearance must be checked. `ItemDatabase`/loot-table sources are additionally needed
+for random loot integration. These files establish registration and lookup paths; runtime testing
+is still needed for remote peers and save compatibility.
 - Per-scene serialized values such as the vanilla `_musicTracks` entries (which clips, which day/night/temperature).
 - The Steam Workshop plumbing of the game (it has none).
 
@@ -125,6 +134,7 @@ was present, so there are no game-internals claims for it.
 | Music and audio | `SoundController`, `OfflineSceneController`, the `AudioMixer` asset, `KeybindController`, the Managed folder listing (to confirm Unity modules) |
 | A menu or UI integration | `PlayerStateMachine`, `State`, `StateType`, `PlayerUIController`, `PlayerUIComponent` |
 | A window that blocks game input | the camera and click-reading scripts |
+| Add spawnable equipment | `ServerEntitySerializer`, `EntityHandeler`, `SaveManager`, the base item prefab/component, `PlayerClothesManager`, `CharacterModelController`, each relevant visual manager/model, and `ItemDatabase` plus loot tables if random loot is required |
 
 ## 8. Reading the Unity player log **[SRC: a real crash log]**
 

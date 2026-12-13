@@ -653,7 +653,7 @@ Packing a workbench, filling a container with water and lighting a fire all run 
 *Source: `Heechee_InstantHarvestingX/src/Heechee_InstantHarvestingXPlugin.cs`*
 
 ```csharp
-// Water filling and fire lighting share the timer in PlayerInventory.GetInput; packing (Crafting Kit) belongs to Heechee_InstantPacking.
+// Water filling and fire lighting share the timer in PlayerInventory.GetInput; packing (Crafting Kit) belongs to Heechee_InstantWorkbenchesX.
 [HarmonyPatch(typeof(PlayerInventory), nameof(PlayerInventory.GetInput))]
 internal static class PlayerInventoryGetInputPatch
 {
@@ -730,13 +730,10 @@ internal static class PlayerInventoryGetInputPatch
 *Source: `Heechee_InstantWorkbenches/src/ProductionRateService.cs`*
 
 ```csharp
-    // Not larger: a finished job is only processed on the next machine tick (MachineTickRate, 0.2 s by default), so a bigger rate gains nothing.
-    // A duration of time / 1000 stays at or above a millisecond for recipes of a second or more; much smaller durations would round to zero
-    // (DateTime.AddSeconds) and make MachineController.GetProductionProgress divide by zero.
-    internal const float InstantRate = 1000f;
-    internal static readonly string[] RateNames = { "PoweredMachineProductionRate", "UnpoweredMachineProductionRate" };
+internal const float InstantRate = 1000000f;
+internal static readonly string[] RateNames = { "PoweredMachineProductionRate", "UnpoweredMachineProductionRate" };
 
-    private static readonly HashSet<string> Reported = new HashSet<string>();
+private static readonly HashSet<string> Reported = new HashSet<string>();
 
     // Returns how many rates this call raised.
     internal static int Apply()
